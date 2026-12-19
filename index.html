@@ -45,7 +45,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .monthbar button { height: 100%; padding: 0 34px; font-size: 22px; }
 .weekdays { flex: none; display: grid; grid-template-columns: repeat(7,1fr); padding: 10px 6px 6px; font-size: 18px; }
 .weekdays div { padding-left: 8px; }
-#grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7,1fr); grid-template-rows: repeat(6,1fr); margin: 0 6px 6px; border: 1px solid #e3e3e3; border-width: 1px 0 0 1px; }
+#grid { touch-action: pan-x; user-select: none; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7,1fr); grid-template-rows: repeat(6,1fr); margin: 0 6px 6px; border: 1px solid #e3e3e3; border-width: 1px 0 0 1px; }
 .day { position: relative; border: 1px solid #e3e3e3; border-width: 0 1px 1px 0; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 4px 6px 6px; text-align: left; min-width: 0; overflow: hidden; }
 .day .num { font-size: 24px; }
 .day.out { background: #eeeeee; color: #aaa; }
@@ -84,7 +84,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 #eBody { flex: 1; width: 100%; border: 0; resize: none; padding: 0 12px; font: 400 24px/48px var(--font); color: var(--ink); outline: none;
   background: repeating-linear-gradient(transparent 0 47px, var(--rule) 47px 48px); background-attachment: local; }
 .menu { position: absolute; top: 70px; right: 8px; background: #fff; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.3); z-index: 2; }
-.menu button { display: block; padding: 18px 28px; font-size: 22px; color: #c62828; }
+.menu button { display: flex; align-items: center; gap: 18px; width: 100%; padding: 18px 28px; font-size: 22px; }
+#movePg { background: #fff; display: flex; flex-direction: column; }
+.mhead { flex: none; height: 68px; display: flex; align-items: center; gap: 8px; padding: 0 6px; background: var(--bar); border-bottom: 1px solid var(--line); }
+.mhead h2 { margin: 0; font-size: 28px; font-weight: 400; }
+.mbody { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 24px 16px; }
+.mlabel { font-size: 20px; font-weight: 500; color: #555; }
+.pill { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 0 24px; border: 2px solid #bbb; border-radius: 32px; font-size: 24px; text-align: left; }
+#mDate { border-color: var(--accent); font-weight: 500; }
+.mfoot { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.mfoot button { padding: 16px 24px; font-size: 24px; font-weight: 500; color: var(--accent); }
 #swatches { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; padding: 24px; }
 #swatches button { aspect-ratio: 1.15; border-radius: 16px; border: 1px solid rgba(0,0,0,.15); }
 #swatches button[aria-pressed="true"] { outline: 6px solid #cfcfcf; }
@@ -160,11 +169,28 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     <button id="eColor" aria-label="Change colour"></button>
     <button class="iconbtn" id="eMore" aria-label="More"><svg width="30" height="30" viewBox="0 0 24 24" fill="#222"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>
   </div>
-  <div class="menu" id="eMenu" hidden><button id="eDelete">Delete</button></div>
+  <div class="menu" id="eMenu" hidden>
+    <button id="eCal"><svg width="28" height="28" viewBox="0 0 24 24" fill="#333"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM7 11h10v2H7zm0 4h7v2H7z"/></svg>Calendar</button>
+    <button id="eDelete"><svg width="28" height="28" viewBox="0 0 24 24" fill="#333"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Delete</button>
+  </div>
   <div class="einfo"><span>Editing</span>
     <button id="eDate"><svg width="26" height="26" viewBox="0 0 24 24" fill="#555"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM7 11h10v2H7zm0 4h7v2H7z"/></svg><span id="eDateTxt"></span></button>
   </div>
   <textarea id="eBody" aria-label="Note"></textarea>
+</div>
+
+<!-- Move to another date -->
+<div class="layer" id="movePg" hidden>
+  <div class="mhead">
+    <button class="iconbtn" id="mBack" aria-label="Back"><svg width="32" height="32" viewBox="0 0 24 24"><path d="M20 12H5m6-7-7 7 7 7" fill="none" stroke="#333" stroke-width="2.2"/></svg></button>
+    <h2>Calendar</h2>
+  </div>
+  <div class="mbody">
+    <div class="mlabel">When</div>
+    <div class="pill" id="mRel"></div>
+    <button class="pill" id="mDate"><svg width="28" height="28" viewBox="0 0 24 24" fill="#333"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM7 11h10v2H7zm0 4h7v2H7z"/></svg><span id="mDateTxt"></span></button>
+  </div>
+  <div class="mfoot"><button id="mCancel">Cancel</button><button id="mDone">Done</button></div>
 </div>
 
 <!-- Colour picker -->
@@ -267,12 +293,17 @@ function showAdd(date, swap) {
 }
 $('addText').onclick = () => openEditor(addFor ? 'events' : 'notes', null, addFor, true);
 
+// Opens the phone's date picker; cb gets the chosen YYYY-MM-DD. Returns false if no picker.
+function pickDate(value, cb) {
+  const p = $('datePick');
+  p.value = value;
+  p.onchange = () => { if (p.value) cb(p.value); };
+  try { p.showPicker(); return true; } catch { return false; }
+}
 $('fab').onclick = () => {
   if (activeTab() === 'notes') return showAdd(null);
-  const p = $('datePick'); p.value = today;
-  try { p.showPicker(); } catch { showAdd(today); }
+  if (!pickDate(today, d => showAdd(d))) showAdd(today);
 };
-$('datePick').onchange = e => { if (e.target.value) showAdd(e.target.value); };
 
 // ---------- Day popup ----------
 function openDay(s) { dayShown = s; renderDay(); openLayer('dayPop'); }
@@ -291,7 +322,7 @@ function openEditor(kind, note, date, swap) {
   ed = { kind, note, color: note ? note.color : 'yellow', date: note ? note.date : date, deleted: false };
   $('eTitle').value = note ? note.title : '';
   $('eBody').value = note ? note.body : '';
-  $('eDate').hidden = kind !== 'events';
+  $('eDate').hidden = $('eCal').hidden = kind !== 'events';
   $('eDateTxt').textContent = ed.date || '';
   $('eMenu').hidden = true;
   paintEditor();
@@ -331,12 +362,24 @@ function closeEditor() { commitEditor(true); ed = null; renderAll(); document.ac
 $('eDone').onclick = closeTop;
 $('eMore').onclick = () => { $('eMenu').hidden = !$('eMenu').hidden; };
 $('eDelete').onclick = () => { if (confirm('Delete this note?')) { ed.deleted = true; closeTop(); } else $('eMenu').hidden = true; };
-$('eDate').onclick = () => {
-  const p = $('datePick'), prev = p.onchange;
-  p.value = ed.date;
-  p.onchange = e => { if (e.target.value) { ed.date = e.target.value; $('eDateTxt').textContent = ed.date; commitEditor(false); } p.onchange = prev; };
-  try { p.showPicker(); } catch { p.onchange = prev; }
-};
+// ---------- Move-to-date page (⋮ → Calendar, or tap the date chip) ----------
+let moveTo = null;
+function relDays(s) {
+  const n = Math.round((Date.UTC(...parts(s).map((v, i) => i === 1 ? v - 1 : v)) - Date.UTC(...parts(today).map((v, i) => i === 1 ? v - 1 : v))) / 864e5);
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n > 0 ? `in ${n} days` : `${-n} days ago`;
+}
+console.assert(relDays(today) === 'Today' && relDays(addDays(today, 14)) === 'in 14 days' && relDays(addDays(today, -3)) === '3 days ago', 'relDays');
+function showMove() {
+  $('mRel').textContent = relDays(moveTo);
+  const [y, m, d] = parts(moveTo);
+  $('mDateTxt').textContent = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+function openMove() { $('eMenu').hidden = true; moveTo = ed.date; showMove(); openLayer('movePg'); }
+$('eDate').onclick = openMove;
+$('eCal').onclick = openMove;
+$('mDate').onclick = () => pickDate(moveTo, d => { moveTo = d; showMove(); });
+$('mBack').onclick = $('mCancel').onclick = closeTop;
+$('mDone').onclick = () => { ed.date = moveTo; $('eDateTxt').textContent = ed.date; commitEditor(false); closeTop(); };
 for (const [name, block] of COLORS) {
   const b = document.createElement('button');
   b.style.background = block; b.dataset.c = name; b.setAttribute('aria-label', name);
@@ -364,6 +407,18 @@ addEventListener('resize', () => { pager.scrollLeft = activeTab() === 'cal' ? pa
 
 // ---------- Month navigation ----------
 const shiftMonth = n => { const t = new Date(Date.UTC(viewY, viewM + n, 1)); viewY = t.getUTCFullYear(); viewM = t.getUTCMonth(); renderCal(); };
+// Swipe up = next month, swipe down = previous month (sideways still switches pages)
+let swipeStart = null, swiped = false;
+$('grid').addEventListener('pointerdown', e => { swipeStart = { x: e.clientX, y: e.clientY }; swiped = false; });
+$('grid').addEventListener('pointerup', e => {
+  if (!swipeStart) return;
+  const dx = e.clientX - swipeStart.x, dy = e.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx)) { swiped = true; shiftMonth(dy < 0 ? 1 : -1); }
+});
+$('grid').addEventListener('pointercancel', () => { swipeStart = null; });
+// A swipe must not also open the day it ended on
+$('grid').addEventListener('click', e => { if (swiped) { e.stopPropagation(); swiped = false; } }, true);
 $('prevM').onclick = () => shiftMonth(-1);
 $('nextM').onclick = () => shiftMonth(1);
 $('todayBtn').onclick = () => { [viewY, viewM] = parts(today); viewM -= 1; renderCal(); };
