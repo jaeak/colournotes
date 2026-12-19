@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#efefef">
 <title>ColorNotes</title>
 <link rel="manifest" href="manifest.json">
@@ -19,7 +19,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
-body { background: #fff; color: var(--ink); font: 400 20px/1.3 var(--font); overflow: hidden;
+body { touch-action: pan-x pan-y; background: #fff; color: var(--ink); font: 400 20px/1.3 var(--font); overflow: hidden;
   display: flex; flex-direction: column; padding: env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -97,7 +97,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 #swatches { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; padding: 24px; }
 #swatches button { aspect-ratio: 1.15; border-radius: 16px; border: 1px solid rgba(0,0,0,.15); }
 #swatches button[aria-pressed="true"] { outline: 6px solid #cfcfcf; }
-#datePick { position: fixed; opacity: 0; pointer-events: none; bottom: 0; left: 50%; width: 1px; height: 1px; }
+.tapdate { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; z-index: 1; }
+#fabDate { position: fixed; inset: auto; right: 20px; bottom: calc(96px + env(safe-area-inset-bottom,0px)); width: 72px; height: 72px; z-index: 6; }
+#mDate { position: relative; }
 </style>
 </head>
 <body>
@@ -135,7 +137,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 </nav>
 
 <button id="fab" aria-label="Add">+</button>
-<input type="date" id="datePick" tabindex="-1" aria-hidden="true">
+<input type="date" id="fabDate" class="tapdate" aria-label="Add a calendar note" hidden>
 
 <!-- Add note popup (same for notes and calendar) -->
 <div class="layer scrim" id="addPop" hidden>
@@ -188,7 +190,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   <div class="mbody">
     <div class="mlabel">When</div>
     <div class="pill" id="mRel"></div>
-    <button class="pill" id="mDate"><svg width="28" height="28" viewBox="0 0 24 24" fill="#333"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM7 11h10v2H7zm0 4h7v2H7z"/></svg><span id="mDateTxt"></span></button>
+    <div class="pill" id="mDate"><input type="date" id="mDateIn" class="tapdate" aria-label="Choose a new date"><svg width="28" height="28" viewBox="0 0 24 24" fill="#333"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM7 11h10v2H7zm0 4h7v2H7z"/></svg><span id="mDateTxt"></span></div>
   </div>
   <div class="mfoot"><button id="mCancel">Cancel</button><button id="mDone">Done</button></div>
 </div>
@@ -293,17 +295,14 @@ function showAdd(date, swap) {
 }
 $('addText').onclick = () => openEditor(addFor ? 'events' : 'notes', null, addFor, true);
 
-// Opens the phone's date picker; cb gets the chosen YYYY-MM-DD. Returns false if no picker.
-function pickDate(value, cb) {
-  const p = $('datePick');
-  p.value = value;
-  p.onchange = () => { if (p.value) cb(p.value); };
-  try { p.showPicker(); return true; } catch { return false; }
-}
-$('fab').onclick = () => {
-  if (activeTab() === 'notes') return showAdd(null);
-  if (!pickDate(today, d => showAdd(d))) showAdd(today);
-};
+// Date pickers are real (invisible) date inputs laid over the button, because some phones
+// ignore showPicker() from script. A finger tap opens the phone's own picker directly.
+// On a computer a click only focuses the input, so open the picker there by script.
+document.querySelectorAll('.tapdate').forEach(i => i.addEventListener('click', () => {
+  if (matchMedia('(pointer: fine)').matches) try { i.showPicker(); } catch {}
+}));
+$('fab').onclick = () => showAdd(null); // notes page; on the calendar page #fabDate sits on top
+$('fabDate').onchange = e => { const d = e.target.value; e.target.value = ''; if (d) showAdd(d); };
 
 // ---------- Day popup ----------
 function openDay(s) { dayShown = s; renderDay(); openLayer('dayPop'); }
@@ -371,13 +370,14 @@ function relDays(s) {
 console.assert(relDays(today) === 'Today' && relDays(addDays(today, 14)) === 'in 14 days' && relDays(addDays(today, -3)) === '3 days ago', 'relDays');
 function showMove() {
   $('mRel').textContent = relDays(moveTo);
+  $('mDateIn').value = moveTo;
   const [y, m, d] = parts(moveTo);
   $('mDateTxt').textContent = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 function openMove() { $('eMenu').hidden = true; moveTo = ed.date; showMove(); openLayer('movePg'); }
 $('eDate').onclick = openMove;
 $('eCal').onclick = openMove;
-$('mDate').onclick = () => pickDate(moveTo, d => { moveTo = d; showMove(); });
+$('mDateIn').onchange = e => { if (e.target.value) moveTo = e.target.value; showMove(); };
 $('mBack').onclick = $('mCancel').onclick = closeTop;
 $('mDone').onclick = () => { ed.date = moveTo; $('eDateTxt').textContent = ed.date; commitEditor(false); closeTop(); };
 for (const [name, block] of COLORS) {
@@ -398,6 +398,7 @@ function markTab() {
   const t = activeTab();
   $('tabNotes').setAttribute('aria-selected', t === 'notes');
   $('tabCal').setAttribute('aria-selected', t === 'cal');
+  $('fabDate').hidden = t !== 'cal';
   try { localStorage.setItem('cn_tab', t); } catch {}
 }
 pager.addEventListener('scroll', markTab, { passive: true });
@@ -431,7 +432,19 @@ let startTab = 'notes'; try { startTab = localStorage.getItem('cn_tab') || 'note
 requestAnimationFrame(() => { if (startTab === 'cal') pager.scrollLeft = pager.clientWidth; markTab(); });
 
 // Offline support + "Add to Home screen" app install
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, hadOld = !!sw.controller;
+  sw.register('sw.js').then(reg => {
+    // Home-screen apps are usually resumed, not reopened, so check for updates on every resume
+    addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  // A new version took over: reload to show it, but never while a note or popup is open
+  sw.addEventListener('controllerchange', () => {
+    if (!hadOld) return;
+    if (!stack.length) location.reload();
+    else addEventListener('popstate', function wait() { if (!stack.length) { removeEventListener('popstate', wait); location.reload(); } });
+  });
+}
 // Ask the browser never to clear our saved notes when the phone is low on space
 navigator.storage?.persist?.().catch(() => {});
 </script>
